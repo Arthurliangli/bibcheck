@@ -118,3 +118,5 @@ class Finding:
 - Word `.docx` diagnostic scanning for EndNote/Mendeley field-code mismatches (separate design/spec).
 - `--verify` depth tuning (e.g., skip Crossref for entries already verified in a prior run beyond cache TTL).
 - Editor/IDE integration (VS Code LaTeX Workshop plugin, etc.).
+- UI/docs localization (terminal output, README, error messages in languages other than English). Deferred until v1 shows adoption signal; if pursued, add a translation layer (e.g. gettext) around report strings rather than hardcoding English throughout, so a future translation is additive.
+- Non-Latin-script author names/titles in bibliography entries (e.g. Japanese, Chinese) — separate concern from UI localization; affects the parser and duplicate-detection fuzzy matching (cross-script similarity), not just displayed strings. Needs its own design pass if prioritized.
