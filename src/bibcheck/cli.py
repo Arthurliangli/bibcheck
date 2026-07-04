@@ -76,8 +76,9 @@ def main(
 
     if apply_fix:
         for bib_path in bib_paths:
+            path_entries = [e for e in entries if e.source_file == str(bib_path)]
             path_findings = [f for f in findings if f.location == str(bib_path)]
-            changes = apply_fixes(entries, path_findings, bib_path)
+            changes = apply_fixes(path_entries, path_findings, bib_path)
             for change in changes:
                 click.echo(f"[fix] {bib_path}: {change}")
 
