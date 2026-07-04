@@ -42,3 +42,17 @@ def test_no_findings_when_cite_and_entry_match():
     findings = checker.run([entry], [citation])
 
     assert findings == []
+
+
+def test_multiple_citations_of_same_missing_key_produce_one_finding():
+    citation_a = Citation(key="missing2020", source_file="paper.tex", line=10)
+    citation_b = Citation(key="missing2020", source_file="intro.tex", line=3)
+    checker = CiteMismatchChecker()
+
+    findings = checker.run([], [citation_a, citation_b])
+
+    assert len(findings) == 1
+    assert findings[0].severity == "error"
+    assert "missing2020" in findings[0].message
+    assert "paper.tex:10" in findings[0].message
+    assert "intro.tex:3" in findings[0].message
