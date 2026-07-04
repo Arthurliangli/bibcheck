@@ -80,7 +80,7 @@ def main(
             path_findings = [f for f in findings if f.location == str(bib_path)]
             changes = apply_fixes(path_entries, path_findings, bib_path)
             for change in changes:
-                click.echo(f"[fix] {bib_path}: {change}")
+                click.echo(f"[fix] {bib_path}: {change}", err=True)
 
     if json_output:
         click.echo(render_json_report(findings))
