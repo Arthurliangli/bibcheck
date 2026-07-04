@@ -73,11 +73,11 @@ class CrossrefClient:
 
         journal_list = message.get("container-title") or []
         year = None
-        date_parts = message.get("published-print", message.get("published-online", {})).get(
-            "date-parts"
-        )
-        if date_parts and date_parts[0]:
-            year = str(date_parts[0][0])
+        for date_field in ("published-print", "published-online", "issued"):
+            date_parts = message.get(date_field, {}).get("date-parts")
+            if date_parts and date_parts[0]:
+                year = str(date_parts[0][0])
+                break
 
         authors = [
             f"{a.get('family', '')}, {a.get('given', '')}".strip(", ")
