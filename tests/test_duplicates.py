@@ -2,12 +2,12 @@ from bibcheck.checkers.duplicates import DuplicatesChecker
 from bibcheck.models import Entry
 
 
-def make_entry(key: str, title: str, year: str) -> Entry:
+def make_entry(key: str, title: str, year: str, source_file: str = "refs.bib") -> Entry:
     return Entry(
         key=key,
         entry_type="article",
         fields={"title": title, "year": year, "author": "A", "journal": "J", "volume": "1"},
-        source_file="refs.bib",
+        source_file=source_file,
     )
 
 
@@ -52,3 +52,19 @@ def test_skips_entries_with_no_title():
     findings = checker.run([entry_a, entry_b], [])
 
     assert findings == []
+
+
+def test_high_confidence_cross_file_duplicate_is_not_fixable():
+    """Cross-file duplicates should still be reported, but never marked fixable:
+    the CLI's --fix scoping only rewrites one bib file at a time, so a
+    'fixable' cross-file merge would silently no-op while claiming success."""
+    entry_a = make_entry("smith2020", "Board Diversity and Firm Performance", "2020", source_file="refs_a.bib")
+    entry_b = make_entry("smithj2020", "Board diversity and firm performance", "2020", source_file="refs_b.bib")
+    checker = DuplicatesChecker()
+
+    findings = checker.run([entry_a, entry_b], [])
+
+    assert len(findings) == 1
+    assert findings[0].severity == "warning"
+    assert findings[0].fixable is False
+    assert findings[0].fix_preview is None

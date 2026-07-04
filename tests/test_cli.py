@@ -137,3 +137,92 @@ def test_cli_fix_does_not_cross_contaminate_multiple_bib_files(tmp_path: Path):
     assert keys_a == {"smith2020"}
     assert keys_b == {"jones2021"}
     assert keys_a.isdisjoint(keys_b)
+
+
+CROSS_FILE_A_BIB = """
+@article{smith2020,
+  author = {Smith, John},
+  title = {Board Diversity and Firm Performance},
+  journal = {Journal of Testing},
+  year = {2020},
+  volume = {5},
+}
+"""
+
+CROSS_FILE_B_BIB = """
+@article{smithj2020,
+  author = {Smith, John},
+  title = {Board diversity and firm performance},
+  journal = {Journal of Testing},
+  year = {2020},
+  volume = {5},
+}
+"""
+
+
+def test_cli_fix_does_not_silently_no_op_on_cross_file_duplicate(tmp_path: Path):
+    """Regression test for the cross-file duplicate --fix bug: a genuine duplicate
+    pair split across two .bib files must not be silently left untouched while the
+    CLI still claims a merge happened. Since cross-file duplicates are no longer
+    fixable, both entries must survive and no '[fix] ... Merged' message should
+    reference this pair."""
+    bib_path_a = tmp_path / "refs_a.bib"
+    bib_path_a.write_text(CROSS_FILE_A_BIB, encoding="utf-8")
+    bib_path_b = tmp_path / "refs_b.bib"
+    bib_path_b.write_text(CROSS_FILE_B_BIB, encoding="utf-8")
+    runner = CliRunner()
+
+    result = runner.invoke(
+        main,
+        [
+            "--bib", str(bib_path_a),
+            "--bib", str(bib_path_b),
+            "--only", "duplicates",
+            "--fix",
+        ],
+    )
+
+    assert result.exit_code == 0
+
+    entries_a = parse_bib_file(bib_path_a)
+    entries_b = parse_bib_file(bib_path_b)
+
+    keys_a = {e.key for e in entries_a}
+    keys_b = {e.key for e in entries_b}
+
+    # Nothing should have been silently (and incorrectly) removed.
+    assert keys_a == {"smith2020"}
+    assert keys_b == {"smithj2020"}
+
+    # No fix-progress output should claim a merge happened for this pair.
+    assert "Merged" not in result.output
+
+
+def test_cli_fix_with_json_keeps_stdout_pure_json(tmp_path: Path):
+    """--fix combined with --json must not leak '[fix] ...' progress lines into
+    stdout: they are written to stderr so that stdout remains valid JSON for
+    pipelines like `bibcheck --json --fix | jq`."""
+    bib_path = tmp_path / "refs.bib"
+    bib_path.write_text(FILE_A_BIB, encoding="utf-8")
+    runner = CliRunner(mix_stderr=False)
+
+    result = runner.invoke(
+        main,
+        [
+            "--bib", str(bib_path),
+            "--only", "duplicates",
+            "--fix",
+            "--json",
+        ],
+    )
+
+    assert result.exit_code == 0
+
+    # stdout must be pure, valid JSON with no '[fix] ...' text mixed in.
+    parsed = json.loads(result.output)
+    assert isinstance(parsed, list)
+    assert "[fix]" not in result.output
+
+    # The fix progress message should still be visible, just on stderr.
+    assert "[fix]" in result.stderr
+    assert "Merged" in result.stderr

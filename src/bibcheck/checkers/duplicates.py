@@ -43,6 +43,7 @@ class DuplicatesChecker:
                 continue
 
             is_high_confidence = similarity >= HIGH_CONFIDENCE_THRESHOLD
+            is_fixable = is_high_confidence and entry_a.source_file == entry_b.source_file
             findings.append(
                 Finding(
                     severity="warning",
@@ -54,9 +55,9 @@ class DuplicatesChecker:
                         f"paper ({similarity:.0f}% title similarity) — consider merging"
                     ),
                     location=entry_a.source_file,
-                    fixable=is_high_confidence,
+                    fixable=is_fixable,
                     fix_preview=(
-                        f"merge {entry_b.key} into {entry_a.key}" if is_high_confidence else None
+                        f"merge {entry_b.key} into {entry_a.key}" if is_fixable else None
                     ),
                 )
             )
