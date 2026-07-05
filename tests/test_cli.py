@@ -226,3 +226,86 @@ def test_cli_fix_with_json_keeps_stdout_pure_json(tmp_path: Path):
     # The fix progress message should still be visible, just on stderr.
     assert "[fix]" in result.stderr
     assert "Merged" in result.stderr
+
+
+def test_cli_docx_flag_reports_mixed_reference_managers(tmp_path):
+    en_cite = (
+        '<w:r><w:instrText xml:space="preserve"> ADDIN EN.CITE '
+        "&lt;EndNote&gt;&lt;Cite&gt;&lt;Author&gt;Smith&lt;/Author&gt;"
+        "&lt;Year&gt;2020&lt;/Year&gt;&lt;rec-number&gt;1&lt;/rec-number&gt;"
+        "&lt;record&gt;&lt;titles&gt;&lt;title&gt;A Great Paper&lt;/title&gt;&lt;/titles&gt;&lt;/record&gt;"
+        "&lt;/Cite&gt;&lt;/EndNote&gt;</w:instrText></w:r>"
+    )
+    import json as json_module
+    import zipfile
+
+    csl_payload = json_module.dumps(
+        {
+            "citationItems": [
+                {
+                    "id": "ITEM-1",
+                    "itemData": {
+                        "title": "A Different Paper",
+                        "author": [{"family": "Jones", "given": "Ann"}],
+                        "issued": {"date-parts": [[2021]]},
+                    },
+                }
+            ]
+        }
+    )
+    csl_cite = (
+        '<w:r><w:instrText xml:space="preserve"> ADDIN CSL_CITATION '
+        f"{csl_payload}</w:instrText></w:r>"
+    )
+    docx_path = tmp_path / "paper.docx"
+    with zipfile.ZipFile(docx_path, "w") as archive:
+        archive.writestr(
+            "word/document.xml",
+            '<?xml version="1.0"?><w:document><w:body>'
+            f"<w:p>{en_cite}</w:p><w:p>{csl_cite}</w:p>"
+            "</w:body></w:document>",
+        )
+
+    from click.testing import CliRunner
+
+    from bibcheck.cli import main
+
+    runner = CliRunner()
+    result = runner.invoke(main, ["--docx", str(docx_path), "--json"])
+
+    parsed = json_module.loads(result.output)
+    assert any("multiple reference managers" in f["message"] for f in parsed)
+
+
+def test_cli_requires_at_least_one_input_source(tmp_path):
+    from click.testing import CliRunner
+
+    from bibcheck.cli import main
+
+    runner = CliRunner()
+    result = runner.invoke(main, [])
+
+    assert result.exit_code != 0
+
+
+def test_cli_bib_only_still_works_without_docx(tmp_path):
+    bib_path = tmp_path / "refs.bib"
+    bib_path.write_text(
+        "@article{smith2020,\n"
+        "  author = {Smith, John},\n"
+        "  title = {A Great Paper},\n"
+        "  journal = {Journal of Testing},\n"
+        "  year = {2020},\n"
+        "  volume = {5},\n"
+        "}\n",
+        encoding="utf-8",
+    )
+
+    from click.testing import CliRunner
+
+    from bibcheck.cli import main
+
+    runner = CliRunner()
+    result = runner.invoke(main, ["--bib", str(bib_path), "--only", "missing_fields"])
+
+    assert result.exit_code == 0
