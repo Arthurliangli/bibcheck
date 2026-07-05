@@ -7,7 +7,7 @@ license = {text = "MIT"}
 requires-python = ">=3.10"
 dependencies = [
     "bibtexparser>=1.4,<2",
-    "click>=8.1",
+    "click>=8.1,<8.2",
     "rich>=13.0",
     "requests>=2.31",
     "rapidfuzz>=3.0",
