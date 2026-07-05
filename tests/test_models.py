@@ -1,4 +1,4 @@
-from bibcheck.models import Citation, Entry, Finding
+from bibcheck.models import Citation, DocxCitation, Entry, Finding
 
 
 def test_entry_holds_key_type_fields_and_source():
@@ -36,3 +36,23 @@ def test_finding_defaults_fix_preview_to_none():
 
     assert finding.severity == "error"
     assert finding.fix_preview is None
+
+
+def test_docx_citation_holds_manager_and_metadata():
+    citation = DocxCitation(
+        manager="endnote",
+        raw_id="42",
+        title="A Great Paper",
+        year="2020",
+        authors="Smith, John",
+        source_file="paper.docx",
+        field_index=0,
+    )
+
+    assert citation.manager == "endnote"
+    assert citation.raw_id == "42"
+    assert citation.title == "A Great Paper"
+    assert citation.year == "2020"
+    assert citation.authors == "Smith, John"
+    assert citation.source_file == "paper.docx"
+    assert citation.field_index == 0

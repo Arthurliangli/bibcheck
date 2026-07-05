@@ -38,3 +38,16 @@ class Finding:
     location: str | None
     fixable: bool
     fix_preview: str | None = None
+
+
+@dataclass
+class DocxCitation:
+    """A single reference-manager citation field extracted from a .docx file."""
+
+    manager: Literal["endnote", "zotero_mendeley"]
+    raw_id: str
+    title: str | None
+    year: str | None
+    authors: str | None
+    source_file: str
+    field_index: int
